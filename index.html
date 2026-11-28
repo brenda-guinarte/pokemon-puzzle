@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#f5c542">
+<title>Pokémon Puzzle</title>
+<style>
+:root{--yellow:#f5c542;--ink:#202331;--cream:#fff8df;--red:#e84b4b}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at top,#fff8df,#f3e7c3 65%,#e8d6a4);font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink);padding:18px}
+main{width:min(100%,620px);margin:0 auto}
+header{text-align:center;margin:8px 0 18px}
+.logo{display:inline-flex;align-items:center;gap:8px;background:#202331;color:#fff;padding:7px 15px;border-radius:999px;font-size:12px;font-weight:800;letter-spacing:1.5px}
+h1{font-size:clamp(30px,8vw,46px);line-height:1;margin:14px 0 6px;text-shadow:2px 3px 0 #f5c542}
+.subtitle{margin:0;color:#65616a}
+.panel{background:#fffdf6;border:3px solid var(--ink);border-radius:22px;padding:16px;box-shadow:0 7px 0 #20233122}
+.controls{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin:12px 0}
+button,select{font:inherit;border:2px solid var(--ink);border-radius:12px;padding:10px 14px;background:white;color:var(--ink);font-weight:750}
+button{cursor:pointer;touch-action:manipulation}
+button.primary{background:var(--yellow)}
+button:active{transform:translateY(1px)}
+select{padding:10px}
+.stats{display:flex;justify-content:space-around;gap:8px;margin:12px 0;text-align:center}
+.stat{background:#fff3c4;border-radius:12px;padding:8px 12px;flex:1}
+.stat small{display:block;font-size:11px;color:#655b42;font-weight:700;text-transform:uppercase}
+.stat strong{font-size:20px;font-variant-numeric:tabular-nums}
+.board-wrap{width:min(100%,390px);margin:14px auto 8px}
+.board{display:grid;gap:3px;background:#202331;padding:4px;border:3px solid var(--ink);border-radius:14px;aspect-ratio:1062 / 1481;touch-action:manipulation;user-select:none}
+.tile{border:0;border-radius:5px;padding:0;min-width:0;min-height:0;background-image:var(--art);background-size:var(--size) var(--size);background-position:var(--pos);background-repeat:no-repeat;position:relative;overflow:hidden}
+.tile.selected{outline:4px solid #ff4d4d;outline-offset:-4px;z-index:1}
+.tile:focus-visible{outline:4px solid #1688ff;outline-offset:-4px}
+.tile.empty{background:#fff4c8!important;box-shadow:inset 0 0 0 2px #d9bd65}
+.tile.empty:after{content:"";position:absolute;inset:35%;border:2px dashed #c9a94a;border-radius:8px}
+.help{text-align:center;font-size:13px;color:#625d54;min-height:20px}
+.win{display:none;text-align:center;background:#e9f8df;border:2px solid #5a9e43;border-radius:16px;padding:14px;margin-top:12px}
+.win.show{display:block}
+.win h2{margin:0 0 5px}
+.card-preview{width:min(220px,65%);margin:12px auto 4px;padding:9px;background:linear-gradient(135deg,#f6d76d,#fff4bf 50%,#e8b938);border:4px solid #a97822;border-radius:13px;box-shadow:0 4px 0 #7d5a22}
+.card-top{display:flex;justify-content:space-between;font-weight:900;font-size:12px}
+.art{aspect-ratio:1062 / 1481;margin:7px 0;background:#fff;border:3px solid #b98b34;border-radius:5px;overflow:hidden}.art img{display:block;width:100%;height:100%;object-fit:contain}
+.art svg{width:100%;height:100%}
+.card-bottom{font-size:10px;font-weight:800;text-align:center}
+footer{text-align:center;font-size:11px;color:#777;margin:16px 0}
+@media(max-width:390px){body{padding:10px}.panel{padding:11px}.stats{gap:5px}.stat{padding:7px 4px}.stat strong{font-size:18px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="logo">⚡ PUZZLE CLUB ⚡</div>
+  <h1>Pokémon Puzzle</h1>
+  <p class="subtitle">Monte a carta peça por peça!</p>
+</header>
+<section class="panel">
+  <div class="controls">
+    <label for="difficulty"><strong>Dificuldade:</strong></label>
+    <select id="difficulty" aria-label="Dificuldade">
+      <option value="3">Fácil · 3 × 3</option>
+      <option value="4" selected>Médio · 4 × 4</option>
+      <option value="5">Difícil · 5 × 5</option>
+    </select>
+    <button class="primary" id="newGame">Embaralhar</button>
+  </div>
+  <div class="stats">
+    <div class="stat"><small>Tempo</small><strong id="time">00:00</strong></div>
+    <div class="stat"><small>Movimentos</small><strong id="moves">0</strong></div>
+    <div class="stat"><small>Peças</small><strong id="progress">0/16</strong></div>
+  </div>
+  <div class="board-wrap"><div class="board" id="board" aria-label="Tabuleiro do quebra-cabeça"></div></div>
+  <p class="help" id="help">Toque em uma peça e depois em outra para trocar de lugar.</p>
+  <div class="win" id="win">
+    <h2>⚡ Você conseguiu! ⚡</h2>
+    <div>Pokémon montado com sucesso!</div>
+    <p id="result"></p>
+    <button class="primary" id="playAgain">Jogar novamente</button>
+  </div>
+</section>
+<div class="card-preview" aria-label="Prévia da carta Pokémon">
+  <div class="card-top"><span>PIKACHU</span><span>HP 060 ⚡</span></div>
+  <div class="art"><img src="daniel.png" alt="Carta personalizada do Daniel"></div>
+  <div class="card-bottom">CHOQUE DO TROVÃO · 30 DANO</div>
+</div>
+<footer>Carta personalizada do Daniel. Jogo demonstrativo para navegador; não oficial.</footer>
+</main>
+<script>
+const board = document.getElementById('board');
+const difficulty = document.getElementById('difficulty');
+const timeEl = document.getElementById('time');
+const movesEl = document.getElementById('moves');
+const progressEl = document.getElementById('progress');
+const help = document.getElementById('help');
+const win = document.getElementById('win');
+const result = document.getElementById('result');
+const newGameBtn = document.getElementById('newGame');
+const playAgainBtn = document.getElementById('playAgain');
+
+const artUrl = 'url("daniel.png")';
+
+let n=4, tiles=[], selected=null, moves=0, seconds=0, timer=null, started=false;
+function formatTime(s){return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+function startClock(){if(timer)return;started=true;timer=setInterval(()=>{seconds++;timeEl.textContent=formatTime(seconds)},1000)}
+function stopClock(){clearInterval(timer);timer=null}
+function solved(){return tiles.every((v,i)=>v===i)}
+function updateStats(){
+  movesEl.textContent=moves;
+  progressEl.textContent=tiles.filter((v,i)=>v===i).length+'/'+(n*n);
+}
+function render(){
+  board.innerHTML='';
+  board.style.gridTemplateColumns=`repeat(${n},1fr)`;
+  tiles.forEach((value,index)=>{
+    const b=document.createElement('button');
+    b.className='tile'+(selected===index?' selected':'');
+    b.type='button';
+    b.setAttribute('aria-label',`Peça ${value+1}`);
+    b.style.setProperty('--art',artUrl);
+    b.style.setProperty('--size',`${n*100}%`);
+    const row=Math.floor(value/n), col=value%n;
+    b.style.setProperty('--pos',`${n===1?0:col/(n-1)*100}% ${n===1?0:row/(n-1)*100}%`);
+    b.addEventListener('click',()=>choose(index));
+    board.appendChild(b);
+  });
+  updateStats();
+}
+function choose(index){
+  if(win.classList.contains('show'))return;
+  startClock();
+  if(selected===null){selected=index;render();help.textContent='Agora toque na peça com a qual deseja trocar.';return}
+  if(selected===index){selected=null;render();help.textContent='Seleção cancelada. Escolha uma peça.';return}
+  [tiles[selected],tiles[index]]=[tiles[index],tiles[selected]];
+  selected=null;moves++;render();
+  help.textContent='Continue! Você está quase lá.';
+  if(solved()){
+    stopClock();win.classList.add('show');
+    result.textContent=`Tempo: ${formatTime(seconds)} · Movimentos: ${moves}`;
+    help.textContent='Que mandou bem! 🎉';
+  }
+}
+function shuffle(){
+  n=Number(difficulty.value);tiles=Array.from({length:n*n},(_,i)=>i);
+  // Fisher-Yates, then guarantee the board is not already solved.
+  for(let i=tiles.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[tiles[i],tiles[j]]=[tiles[j],tiles[i]]}
+  if(solved())[tiles[0],tiles[1]]=[tiles[1],tiles[0]];
+  selected=null;moves=0;seconds=0;started=false;stopClock();
+  timeEl.textContent='00:00';win.classList.remove('show');
+  help.textContent='Toque em uma peça e depois em outra para trocar de lugar.';
+  render();
+}
+newGameBtn.addEventListener('click',shuffle);
+playAgainBtn.addEventListener('click',shuffle);
+difficulty.addEventListener('change',shuffle);
+shuffle();
+</script>
+</body>
+</html>
